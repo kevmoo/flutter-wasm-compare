@@ -1,8 +1,14 @@
+import 'dart:ui' show CheckedState, Tristate;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wasm_compare/src/metrics/benchmark_storage.dart';
+import 'package:wasm_compare/src/scene/adaptive_stress_scene.dart';
 import 'package:wasm_compare/src/scene/bouncy_layout_matrix.dart';
 import 'package:wasm_compare/src/scene/morphing_layout_matrix.dart';
+import 'package:wasm_compare/src/scene/polymorphic_widgets.dart';
 import 'package:wasm_compare/src/scene/stress_controller.dart';
 import 'package:wasm_compare/src/scene/stress_workload.dart';
 
@@ -216,6 +222,206 @@ void main() {
       expect(gridRun, isNotNull);
       expect(gridRun!.fps, equals(42.0));
       expect(gridRun.workloadId, equals('grid'));
+    });
+  });
+
+  group('AdaptiveStressScene accessibility and focus isolation', () {
+    List<SemanticsNode> collectSemanticsNodes(WidgetTester tester) {
+      final nodes = <SemanticsNode>[];
+      void visit(SemanticsNode node) {
+        nodes.add(node);
+        node.visitChildren((child) {
+          visit(child);
+          return true;
+        });
+      }
+
+      for (final view in tester.binding.renderViews) {
+        final root = view.owner?.semanticsOwner?.rootSemanticsNode;
+        if (root != null) {
+          visit(root);
+        }
+      }
+      return nodes;
+    }
+
+    testWidgets(
+      'excludes active bouncy workload controls from semantics and focus '
+      'traversal while keeping workload widgets intact',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final beforeFocus = FocusNode(debugLabel: 'before');
+        final afterFocus = FocusNode(debugLabel: 'after');
+        addTearDown(beforeFocus.dispose);
+        addTearDown(afterFocus.dispose);
+
+        try {
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: Column(
+                  children: [
+                    TextButton(
+                      focusNode: beforeFocus,
+                      onPressed: () {},
+                      child: const Text('Before Scene'),
+                    ),
+                    const Expanded(
+                      child: SizedBox(
+                        width: 800,
+                        height: 600,
+                        child: AdaptiveStressScene(
+                          workload: BouncyLayoutWorkload(),
+                          nodeCount: 21,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      focusNode: afterFocus,
+                      onPressed: () {},
+                      child: const Text('After Scene'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 250));
+
+          // Underlying synthetic workload widgets remain intact for layout
+          // churn.
+          expect(find.byType(BouncyLayoutMatrix), findsOneWidget);
+          expect(find.byType(Slider), findsWidgets);
+          expect(find.byType(Checkbox), findsWidgets);
+          expect(
+            find.descendant(
+              of: find.byType(AdaptiveStressScene),
+              matching: find.byType(TextButton),
+            ),
+            findsWidgets,
+          );
+
+          // Semantics tree contains only the real chrome controls.
+          final nodes = collectSemanticsNodes(tester);
+          expect(nodes, isNotEmpty);
+          expect(nodes.where((n) => n.flagsCollection.isSlider), isEmpty);
+          expect(
+            nodes.where(
+              (n) => n.flagsCollection.isChecked != CheckedState.none,
+            ),
+            isEmpty,
+          );
+          final buttonLabels = nodes
+              .where((n) => n.flagsCollection.isButton)
+              .map((n) => n.label)
+              .toList();
+          expect(buttonLabels, equals(['Before Scene', 'After Scene']));
+
+          // Tab traversal jumps straight over the oscillating stress grid.
+          beforeFocus.requestFocus();
+          await tester.pump();
+          expect(beforeFocus.hasPrimaryFocus, isTrue);
+
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          expect(afterFocus.hasPrimaryFocus, isTrue);
+
+          // Descendant focus nodes inside the workload cannot request focus.
+          final workloadFocusNodes = FocusManager.instance.rootScope.descendants
+              .where((node) {
+                final ctx = node.context;
+                if (ctx == null) return false;
+                var inWorkload = false;
+                ctx.visitAncestorElements((ancestor) {
+                  if (ancestor.widget is BouncyLayoutMatrix) {
+                    inWorkload = true;
+                    return false;
+                  }
+                  return true;
+                });
+                return inWorkload;
+              })
+              .toList();
+          expect(workloadFocusNodes, isNotEmpty);
+          for (final node in workloadFocusNodes) {
+            expect(node.canRequestFocus, isFalse);
+          }
+          workloadFocusNodes.first.requestFocus();
+          await tester.pump();
+          expect(afterFocus.hasPrimaryFocus, isTrue);
+        } finally {
+          semantics.dispose();
+        }
+      },
+    );
+
+    testWidgets(
+      'excludes active polymorphic grid workload from semantics while keeping '
+      'cards intact',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        try {
+          await tester.pumpWidget(
+            const MaterialApp(
+              home: Scaffold(
+                body: SizedBox(
+                  width: 800,
+                  height: 600,
+                  child: AdaptiveStressScene(
+                    workload: PolymorphicGridWorkload(),
+                    nodeCount: 18,
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+
+          expect(find.byType(MorphingLayoutMatrix), findsOneWidget);
+          expect(find.byType(PolymorphicCard), findsWidgets);
+
+          final nodes = collectSemanticsNodes(tester);
+          expect(nodes, isNotEmpty);
+          expect(
+            nodes.where((n) => n.flagsCollection.hasImplicitScrolling),
+            isEmpty,
+          );
+          expect(
+            nodes.where((n) => n.flagsCollection.isFocused != Tristate.none),
+            isEmpty,
+          );
+          expect(
+            nodes.where((n) => n.label.isNotEmpty).map((n) => n.label),
+            isEmpty,
+          );
+        } finally {
+          semantics.dispose();
+        }
+      },
+    );
+
+    testWidgets('preserves idle status semantics when nodeCount is 0', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: AdaptiveStressScene(
+                workload: BouncyLayoutWorkload(),
+                nodeCount: 0,
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.bySemanticsLabel('Zero Stress (Idle)'), findsOneWidget);
+      } finally {
+        semantics.dispose();
+      }
     });
   });
 }

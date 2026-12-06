@@ -192,12 +192,12 @@ void main() {
 
       _expectSpeedBadge(
         comparison,
-        title: '⚡ Wasm 2.9x Faster',
+        title: 'Wasm 2.9x Faster',
         detail: '11.0ms vs 32.0ms',
       );
 
       expect(comparison.jitterBadge, isNotNull);
-      expect(comparison.jitterBadge?.title, equals('🎯 Wasm 17x Smoother'));
+      expect(comparison.jitterBadge?.title, equals('Wasm 17x Smoother'));
       expect(comparison.jitterBadge?.detail, equals('±0.3ms vs ±5.2ms'));
 
       expect(comparison.promptBadge, isNull);
@@ -217,7 +217,7 @@ void main() {
 
       _expectSpeedBadge(
         comparison,
-        title: '⚡ Wasm (ST) 1.8x Faster',
+        title: 'Wasm (ST) 1.8x Faster',
         detail: '18.0ms vs 32.0ms',
       );
     });
@@ -262,7 +262,7 @@ void main() {
 
       _expectSpeedBadge(
         comparison,
-        title: '⚡ Wasm 2.7x Faster',
+        title: 'Wasm 2.7x Faster',
         detail: '11.0ms vs 30.0ms',
       );
       expect(comparison.jitterBadge, isNull);
@@ -276,7 +276,7 @@ void main() {
       expect(comparison.jitterBadge, isNull);
       expect(
         comparison.promptBadge,
-        equals('⏳ Switch to JS to test at 200 nodes'),
+        equals('Switch to JS to test at 200 nodes'),
       );
     });
 
@@ -300,7 +300,7 @@ void main() {
 
       _expectSpeedBadge(
         mtComparison,
-        title: '⚡ Wasm 3.2x Faster',
+        title: 'Wasm 3.2x Faster',
         detail: '10.0ms vs 32.0ms',
       );
 
@@ -324,7 +324,7 @@ void main() {
 
       _expectSpeedBadge(
         stComparison,
-        title: '⚡ Wasm (ST) 2.1x Faster',
+        title: 'Wasm (ST) 2.1x Faster',
         detail: '15.0ms vs 32.0ms',
       );
     });

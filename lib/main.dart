@@ -9,6 +9,7 @@ import 'src/scene/stress_workload.dart';
 import 'src/shell/build_info.dart';
 import 'src/shell/compatibility_shield.dart';
 import 'src/shell/engine_mode.dart';
+import 'src/shell/focus_style.dart';
 import 'src/shell/performance_hud.dart';
 
 void main() {
@@ -31,6 +32,19 @@ class const WasmCompareApp({super.key}) extends StatelessWidget {
             seedColor: Colors.blueAccent,
             brightness: Brightness.dark,
           ),
+          iconButtonTheme: IconButtonThemeData(
+            style: highContrastFocusButtonStyle(),
+          ),
+          outlinedButtonTheme: OutlinedButtonThemeData(
+            style: highContrastFocusButtonStyle(),
+          ),
+          textButtonTheme: TextButtonThemeData(
+            style: highContrastFocusButtonStyle(),
+          ),
+          elevatedButtonTheme: ElevatedButtonThemeData(
+            style: highContrastFocusButtonStyle(),
+          ),
+          chipTheme: ChipThemeData(side: highContrastFocusChipSide),
         ),
         home: const CompatibilityShield(child: DemoDashboard()),
       ),
@@ -142,12 +156,20 @@ class const _EngineSelectorButton() extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2.0),
-      child: PopupMenuButton<String>(
-        tooltip: 'Select Rendering Engine (Impeller [Exp] / Skia / JS)',
-        initialValue: current,
-        onSelected: (mode) => _handleSelected(context, mode, current),
-        itemBuilder: (context) => _buildMenuItems(current),
-        child: _DropdownPillTrigger(icon: iconData, label: label, color: color),
+      child: FocusOutline(
+        borderRadius: BorderRadius.circular(16),
+        child: PopupMenuButton<String>(
+          tooltip: 'Select Rendering Engine (Impeller [Exp] / Skia / JS)',
+          initialValue: current,
+          borderRadius: BorderRadius.circular(16),
+          onSelected: (mode) => _handleSelected(context, mode, current),
+          itemBuilder: (context) => _buildMenuItems(current),
+          child: _DropdownPillTrigger(
+            icon: iconData,
+            label: label,
+            color: color,
+          ),
+        ),
       ),
     );
   }
@@ -157,7 +179,7 @@ class const _EngineSelectorButton() extends StatelessWidget {
     if (mode == 'wimp' && !isWimpSupportedInBrowser) {
       _showUnsupportedSnackBar(
         context,
-        '⚠️ Impeller on Web (wimp) requires Chromium '
+        'Impeller on Web (wimp) requires Chromium '
         '(ImageDecoder and V8 iterators). '
         'On Safari and Firefox, Flutter Web falls back to Skia.',
       );
@@ -166,7 +188,7 @@ class const _EngineSelectorButton() extends StatelessWidget {
     if (mode == 'webparagraph' && !isWebParagraphSupportedInBrowser) {
       _showUnsupportedSnackBar(
         context,
-        '⚠️ WebParagraph requires Chrome with '
+        'WebParagraph requires Chrome with '
         'chrome://flags/#enable-experimental-web-platform-features '
         'enabled (window.TextCluster API).',
       );
@@ -177,7 +199,20 @@ class const _EngineSelectorButton() extends StatelessWidget {
 
   static void _showUnsupportedSnackBar(BuildContext context, String message) {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(content: Text(message), duration: const Duration(seconds: 4)),
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(
+              Icons.warning_amber,
+              size: 18,
+              color: Colors.amberAccent,
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: Text(message)),
+          ],
+        ),
+        duration: const Duration(seconds: 4),
+      ),
     );
   }
 
@@ -186,7 +221,7 @@ class const _EngineSelectorButton() extends StatelessWidget {
       value: 'wimp',
       icon: Icons.bolt,
       color: Colors.tealAccent,
-      title: '⚡ Wasm (Impeller) [Exp]',
+      title: 'Wasm (Impeller) [Exp]',
       subtitle: isWimpSupportedInBrowser
           ? 'Web Impeller (wimp.wasm) • Experimental (Unstable)'
           : 'Impeller (Unsupported on Safari/Firefox)',
@@ -199,7 +234,7 @@ class const _EngineSelectorButton() extends StatelessWidget {
       value: 'wasm',
       icon: Icons.bolt,
       color: Colors.lightBlueAccent,
-      title: '⚡ Wasm (Skia)',
+      title: 'Wasm (Skia)',
       subtitle: 'Skwasm (skwasm.wasm)',
       isSelected: current == 'wasm',
     ),
@@ -207,7 +242,7 @@ class const _EngineSelectorButton() extends StatelessWidget {
       value: 'js',
       icon: Icons.javascript,
       color: const Color(0xFFF1E05A),
-      title: '📜 JavaScript (CanvasKit)',
+      title: 'JavaScript (CanvasKit)',
       subtitle: 'CanvasKit (canvaskit.wasm)',
       isSelected: current == 'js',
     ),
@@ -215,7 +250,7 @@ class const _EngineSelectorButton() extends StatelessWidget {
       value: 'webparagraph',
       icon: Icons.text_fields,
       color: Colors.orangeAccent,
-      title: '📜 JS (WebParagraph) [Exp]',
+      title: 'JS (WebParagraph) [Exp]',
       subtitle: isWebParagraphSupportedInBrowser
           ? 'CanvasKit WebParagraph (3.6MB) • Experimental'
           : 'Requires Chrome + Experimental Web Platform Features flag',
@@ -248,14 +283,21 @@ class const _ThreadingModeButton({final bool isCompact = false})
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2.0),
-      child: Tooltip(
-        message: tooltip,
-        child: isCompact
-            ? IconButton(
-                icon: compactIconWidget,
-                onPressed: () => toggleSingleThreadedMode(context),
-              )
-            : OutlinedButton.icon(
+      child: isCompact
+          ? IconButton(
+              icon: compactIconWidget,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              visualDensity: VisualDensity.standard,
+              style: const ButtonStyle(
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              tooltip: tooltip,
+              onPressed: () => toggleSingleThreadedMode(context),
+            )
+          : Tooltip(
+              message: tooltip,
+              child: OutlinedButton.icon(
                 onPressed: () => toggleSingleThreadedMode(context),
                 icon: iconWidget,
                 label: Text(
@@ -266,23 +308,28 @@ class const _ThreadingModeButton({final bool isCompact = false})
                     color: color,
                   ),
                 ),
-                style: OutlinedButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  side: BorderSide(
-                    color: color.withValues(alpha: 0.45),
-                    width: 1.0,
-                  ),
-                  backgroundColor: color.withValues(alpha: 0.10),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
+                style:
+                    highContrastFocusButtonStyle(
+                      unfocusedSide: BorderSide(
+                        color: color.withValues(alpha: 0.45),
+                        width: 1.0,
+                      ),
+                      overlayBaseColor: color,
+                    ).merge(
+                      OutlinedButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        backgroundColor: color.withValues(alpha: 0.10),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                    ),
               ),
-      ),
+            ),
     );
   }
 }
@@ -294,48 +341,79 @@ class const _DeviceDetailsButton({
   @override
   Widget build(BuildContext context) {
     if (stressCtrl.hasAllowedDeviceDetails) {
+      final detailsLabel = stressCtrl.deviceDetailsLabel ?? '60 Hz Display';
+      final tooltipMessage = '$detailsLabel (Click to re-query screen)';
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 2.0),
-        child: Tooltip(
-          message:
-              '${stressCtrl.deviceDetailsLabel} '
-              '(Click to re-query screen)',
-          child: isCompact
-              ? IconButton(
-                  icon: const Icon(
-                    Icons.refresh,
-                    size: 18,
-                    color: Colors.greenAccent,
-                  ),
-                  onPressed: stressCtrl.allowDeviceDetails,
-                )
-              : ActionChip(
-                  visualDensity: VisualDensity.compact,
-                  avatar: const Icon(
-                    Icons.refresh,
-                    size: 14,
-                    color: Colors.greenAccent,
-                  ),
-                  label: Text(
-                    stressCtrl.deviceDetailsLabel ?? '60 Hz Display',
-                    style: const TextStyle(fontSize: 11),
-                  ),
-                  onPressed: stressCtrl.allowDeviceDetails,
+        child: isCompact
+            ? IconButton(
+                tooltip: tooltipMessage,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                visualDensity: VisualDensity.standard,
+                style: const ButtonStyle(
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-        ),
+                icon: const Icon(
+                  Icons.refresh,
+                  size: 18,
+                  color: Colors.greenAccent,
+                ),
+                onPressed: stressCtrl.allowDeviceDetails,
+              )
+            : Tooltip(
+                message: tooltipMessage,
+                child: Theme(
+                  data: Theme.of(context)
+                      .copyWith(focusColor: Colors.transparent),
+                  child: ActionChip(
+                    visualDensity: VisualDensity.compact,
+                    avatar: const Icon(
+                      Icons.refresh,
+                      size: 14,
+                      color: Colors.greenAccent,
+                    ),
+                    label: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.bolt,
+                          size: 12,
+                          color: Colors.amberAccent,
+                        ),
+                        const SizedBox(width: 2),
+                        Text(
+                          detailsLabel,
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      ],
+                    ),
+                    onPressed: stressCtrl.allowDeviceDetails,
+                  ),
+                ),
+              ),
       );
     }
 
+    const deviceDetailsTooltip =
+        'Allow browser to read real screen refresh rate';
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2.0),
-      child: Tooltip(
-        message: 'Allow browser to read real screen refresh rate',
-        child: isCompact
-            ? IconButton(
-                onPressed: stressCtrl.allowDeviceDetails,
-                icon: const Icon(Icons.display_settings, size: 18),
-              )
-            : OutlinedButton.icon(
+      child: isCompact
+          ? IconButton(
+              tooltip: deviceDetailsTooltip,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              visualDensity: VisualDensity.standard,
+              style: const ButtonStyle(
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              onPressed: stressCtrl.allowDeviceDetails,
+              icon: const Icon(Icons.display_settings, size: 18),
+            )
+          : Tooltip(
+              message: deviceDetailsTooltip,
+              child: OutlinedButton.icon(
                 onPressed: stressCtrl.allowDeviceDetails,
                 icon: const Icon(Icons.display_settings, size: 14),
                 label: const Text(
@@ -343,7 +421,7 @@ class const _DeviceDetailsButton({
                   style: TextStyle(fontSize: 11),
                 ),
               ),
-      ),
+            ),
     );
   }
 }
@@ -414,32 +492,40 @@ class const _StressControls({
   Widget _buildPresetDropdown(BuildContext context) {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: isCompact ? 1.0 : 6.0),
-      child: DropdownButton<StressPreset>(
-        isDense: isCompact,
-        iconSize: isCompact ? 14 : 24,
-        value: stressCtrl.mode == StressMode.preset ? stressCtrl.preset : null,
-        hint: Text(
-          isCompact
-              ? stressCtrl.formattedNodeCount
-              : 'Custom (${stressCtrl.formattedNodeCount})',
-          style: TextStyle(fontSize: isCompact ? 11 : 14),
+      child: FocusOutline(
+        borderRadius: BorderRadius.circular(8),
+        child: DropdownButton<StressPreset>(
+          focusColor: Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          padding: EdgeInsets.symmetric(horizontal: isCompact ? 2.0 : 6.0),
+          isDense: isCompact,
+          iconSize: isCompact ? 14 : 24,
+          value: stressCtrl.mode == StressMode.preset
+              ? stressCtrl.preset
+              : null,
+          hint: Text(
+            isCompact
+                ? stressCtrl.formattedNodeCount
+                : 'Custom (${stressCtrl.formattedNodeCount})',
+            style: TextStyle(fontSize: isCompact ? 11 : 14),
+          ),
+          underline: const SizedBox.shrink(),
+          onChanged: (preset) {
+            if (preset != null) {
+              context.read<FrameTimingService>().resetLog();
+              context.read<StressController>().setPreset(preset);
+            }
+          },
+          items: StressPreset.values.map((preset) {
+            return DropdownMenuItem(
+              value: preset,
+              child: Text(
+                stressCtrl.presetLabelFor(preset),
+                style: TextStyle(fontSize: isCompact ? 11 : 14),
+              ),
+            );
+          }).toList(),
         ),
-        underline: const SizedBox.shrink(),
-        onChanged: (preset) {
-          if (preset != null) {
-            context.read<FrameTimingService>().resetLog();
-            context.read<StressController>().setPreset(preset);
-          }
-        },
-        items: StressPreset.values.map((preset) {
-          return DropdownMenuItem(
-            value: preset,
-            child: Text(
-              stressCtrl.presetLabelFor(preset),
-              style: TextStyle(fontSize: isCompact ? 11 : 14),
-            ),
-          );
-        }).toList(),
       ),
     );
   }
@@ -453,10 +539,11 @@ class const _StepperButton({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final size = isCompact ? 22.0 : 32.0;
+    final size = isCompact ? 24.0 : 32.0;
     return IconButton(
       iconSize: isCompact ? 13 : 16,
-      visualDensity: VisualDensity.compact,
+      visualDensity: VisualDensity.standard,
+      style: const ButtonStyle(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
       padding: EdgeInsets.zero,
       constraints: BoxConstraints(minWidth: size, minHeight: size),
       icon: Icon(icon),
@@ -474,26 +561,31 @@ class const _WorkloadSelectorButton({
   Widget build(BuildContext context) {
     final current = stressCtrl.workload;
     final color = _workloadColor(current.id);
+    final borderRadius = BorderRadius.circular(isCompact ? 8 : 16);
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: isCompact ? 1.0 : 2.0),
-      child: PopupMenuButton<String>(
-        tooltip: 'Select Benchmark Workload (Layout Churn / Card Grid)',
-        initialValue: current.id,
-        padding: EdgeInsets.zero,
-        constraints: isCompact
-            ? const BoxConstraints(minWidth: 28, minHeight: 28)
-            : null,
-        onSelected: (id) {
-          if (id == current.id) return;
-          context.read<FrameTimingService>().resetLog();
-          stressCtrl.setWorkload(resolveWorkload(id));
-        },
-        itemBuilder: (context) => [
-          for (final workload in kAllWorkloads)
-            _buildMenuItem(workload, current.id),
-        ],
-        child: _buildTriggerChild(current, color),
+      child: FocusOutline(
+        borderRadius: borderRadius,
+        child: PopupMenuButton<String>(
+          tooltip: 'Select Benchmark Workload (Layout Churn / Card Grid)',
+          initialValue: current.id,
+          borderRadius: borderRadius,
+          padding: EdgeInsets.zero,
+          constraints: isCompact
+              ? const BoxConstraints(minWidth: 28, minHeight: 28)
+              : null,
+          onSelected: (id) {
+            if (id == current.id) return;
+            context.read<FrameTimingService>().resetLog();
+            stressCtrl.setWorkload(resolveWorkload(id));
+          },
+          itemBuilder: (context) => [
+            for (final workload in kAllWorkloads)
+              _buildMenuItem(workload, current.id),
+          ],
+          child: _buildTriggerChild(current, color),
+        ),
       ),
     );
   }

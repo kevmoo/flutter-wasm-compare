@@ -9,9 +9,16 @@ class const AdaptiveStressScene({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final excludeSyntheticWorkload = nodeCount > 0;
     return Container(
       color: const Color(0xFF0D1117),
-      child: workload.build(context, nodeCount),
+      child: ExcludeFocus(
+        excluding: excludeSyntheticWorkload,
+        child: ExcludeSemantics(
+          excluding: excludeSyntheticWorkload,
+          child: workload.build(context, nodeCount),
+        ),
+      ),
     );
   }
 }

@@ -7,6 +7,7 @@ import '../metrics/benchmark_storage.dart';
 import '../metrics/frame_timing_service.dart';
 import '../scene/stress_controller.dart';
 import 'engine_mode.dart';
+import 'focus_style.dart';
 import 'url_helper.dart';
 
 @visibleForTesting
@@ -58,7 +59,7 @@ BenefitBadge? _computeSpeedBadge({
   final ratio = jsActive / wasmActive;
   final modeLabel = isWasmSingleThreaded ? ' (ST)' : '';
   return (
-    title: '⚡ Wasm$modeLabel ${ratio.toStringAsFixed(1)}x Faster',
+    title: 'Wasm$modeLabel ${ratio.toStringAsFixed(1)}x Faster',
     detail:
         '${wasmActive.toStringAsFixed(1)}ms '
         'vs ${jsActive.toStringAsFixed(1)}ms',
@@ -76,7 +77,7 @@ BenefitBadge? _computeJitterBadge({
       ? '${ratio.toStringAsFixed(0)}x'
       : '${ratio.toStringAsFixed(1)}x';
   return (
-    title: '🎯 Wasm $ratioText Smoother',
+    title: 'Wasm $ratioText Smoother',
     detail:
         '±${wasmJitter.toStringAsFixed(1)}ms '
         'vs ±${jsJitter.toStringAsFixed(1)}ms',
@@ -125,7 +126,7 @@ ComparisonData evaluateComparisonForTest({
           _computeJitterBadge(wasmJitter: wasmJitter, jsJitter: jsJitter),
           null,
         )
-      : (null, null, '⏳ Switch to $otherEngine to test at $nodeCount nodes');
+      : (null, null, 'Switch to $otherEngine to test at $nodeCount nodes');
 
   final rawRatio = budgetTargetMs > 0 ? (currentActive / budgetTargetMs) : 0.0;
   final budgetRatio = rawRatio.clamp(0.0, 1.0);
@@ -252,44 +253,65 @@ class _PerformanceHudState() extends State<PerformanceHud> {
                 const SizedBox(width: 6),
                 Container(width: 1, height: 18, color: Colors.white12),
                 const SizedBox(width: 4),
-                InkWell(
-                  onTap: () => _setCollapsed(false),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 4,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.speed, size: 15, color: comparison.fpsColor),
-                        const SizedBox(width: 5),
-                        Text(
-                          '${metrics.fps.toStringAsFixed(1)} FPS',
-                          style: TextStyle(
-                            color: comparison.fpsColor,
-                            fontFamily: 'monospace',
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
+                Semantics(
+                  container: true,
+                  button: true,
+                  label: 'Expand Performance HUD',
+                  child: Tooltip(
+                    message: 'Expand Performance HUD',
+                    child: FocusOutline(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: InkWell(
+                          onTap: () => _setCollapsed(false),
+                          borderRadius: BorderRadius.circular(8),
+                          focusColor: Colors.transparent,
+                          child: ExcludeSemantics(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 5,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.speed,
+                                    size: 15,
+                                    color: comparison.fpsColor,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    '${metrics.fps.toStringAsFixed(1)} FPS',
+                                    style: TextStyle(
+                                      color: comparison.fpsColor,
+                                      fontFamily: 'monospace',
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    '${currentActive.toStringAsFixed(1)}ms',
+                                    style: const TextStyle(
+                                      color: Colors.white70,
+                                      fontFamily: 'monospace',
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  const Icon(
+                                    Icons.expand_more,
+                                    size: 16,
+                                    color: Colors.white54,
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          '${currentActive.toStringAsFixed(1)}ms',
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontFamily: 'monospace',
-                            fontSize: 12,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(
-                          Icons.expand_more,
-                          size: 16,
-                          color: Colors.white54,
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -426,11 +448,12 @@ class const _EngineTogglePill({
         mainAxisSize: MainAxisSize.min,
         children: [
           _EnginePillButton(
+            icon: Icons.bolt,
             label: switch ((isWimp, isSingleThreaded)) {
-              (true, true) => '⚡ Impeller (Exp, ST)',
-              (true, false) => '⚡ Impeller (Exp)',
-              (false, true) => '⚡ Wasm (ST)',
-              (false, false) => '⚡ Wasm',
+              (true, true) => 'Impeller (Exp, ST)',
+              (true, false) => 'Impeller (Exp)',
+              (false, true) => 'Wasm (ST)',
+              (false, false) => 'Wasm',
             },
             isSelected: isCurrentWasm,
             selectedColor: Colors.lightBlueAccent,
@@ -442,7 +465,8 @@ class const _EngineTogglePill({
           ),
           const SizedBox(width: 2),
           _EnginePillButton(
-            label: isWebParagraph ? '📜 WebParagraph (Exp)' : '📜 JS',
+            icon: isWebParagraph ? Icons.text_fields : Icons.javascript,
+            label: isWebParagraph ? 'WebParagraph (Exp)' : 'JS',
             isSelected: !isCurrentWasm,
             selectedColor: isWebParagraph
                 ? Colors.orangeAccent
@@ -474,6 +498,7 @@ class const _EngineTogglePill({
 }
 
 class const _EnginePillButton({
+  required final IconData icon,
   required final String label,
   required final bool isSelected,
   required final Color selectedColor,
@@ -488,23 +513,34 @@ class const _EnginePillButton({
     final textColor = isSelected ? selectedColor : Colors.white54;
     final fontWeight = isSelected ? FontWeight.bold : FontWeight.normal;
 
-    final button = Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-          decoration: BoxDecoration(
-            color: bgColor,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: textColor,
-              fontSize: 11,
-              fontWeight: fontWeight,
+    final button = FocusOutline(
+      borderRadius: BorderRadius.circular(16),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          focusColor: Colors.transparent,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 13, color: textColor),
+                const SizedBox(width: 3),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: textColor,
+                    fontSize: 11,
+                    fontWeight: fontWeight,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -549,12 +585,15 @@ class const _HeaderTitle({required final VoidCallback onCollapse})
             ),
           ],
         ),
-        InkWell(
-          onTap: onCollapse,
-          borderRadius: BorderRadius.circular(4),
-          child: const Padding(
-            padding: EdgeInsets.all(4.0),
-            child: Icon(Icons.expand_less, size: 18, color: Colors.white54),
+        IconButton(
+          tooltip: 'Collapse Performance HUD',
+          onPressed: onCollapse,
+          icon: const Icon(Icons.expand_less, size: 18, color: Colors.white54),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+          visualDensity: VisualDensity.standard,
+          style: const ButtonStyle(
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
         ),
       ],
@@ -580,24 +619,28 @@ class const _BudgetBar({
               '$budgetLabel Budget',
               style: const TextStyle(color: Colors.white54, fontSize: 11),
             ),
-            Text(
-              '$budgetPct%',
-              style: TextStyle(
-                color: budgetColor,
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
+            ExcludeSemantics(
+              child: Text(
+                '$budgetPct%',
+                style: TextStyle(
+                  color: budgetColor,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ],
         ),
         const SizedBox(height: 4),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(3),
-          child: LinearProgressIndicator(
-            value: budgetRatio,
-            minHeight: 4,
-            backgroundColor: Colors.white12,
-            valueColor: AlwaysStoppedAnimation<Color>(budgetColor),
+        ExcludeSemantics(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: LinearProgressIndicator(
+              value: budgetRatio,
+              minHeight: 4,
+              backgroundColor: Colors.white12,
+              valueColor: AlwaysStoppedAnimation<Color>(budgetColor),
+            ),
           ),
         ),
       ],
@@ -642,7 +685,8 @@ class const _DualEngineCards({
         // Left Card: WASM
         Expanded(
           child: _EngineMiniCard(
-            title: isWasmST ? '⚡ WASM (ST)' : '⚡ WASM',
+            icon: Icons.bolt,
+            title: isWasmST ? 'WASM (ST)' : 'WASM',
             subtitle: _wasmSubtitle(isWasmST),
             titleColor: Colors.lightBlueAccent,
             isLive: isCurrentWasm,
@@ -660,7 +704,8 @@ class const _DualEngineCards({
         // Right Card: JS
         Expanded(
           child: _EngineMiniCard(
-            title: '📜 JS',
+            icon: isWp ? Icons.text_fields : Icons.javascript,
+            title: 'JS',
             subtitle: isWp ? 'WebParagraph (Exp)' : 'CanvasKit (Serial)',
             titleColor: isWp ? Colors.orangeAccent : const Color(0xFFF1E05A),
             isLive: !isCurrentWasm,
@@ -750,6 +795,7 @@ _CardMetrics _resolveCardMetrics({
 }
 
 class const _EngineMiniCard({
+  required final IconData icon,
   required final String title,
   final String? subtitle,
   required final Color titleColor,
@@ -789,14 +835,16 @@ class const _EngineMiniCard({
         children: [
           _buildHeaderRow(isWasmCard: isWasmCard, hasData: hasData),
           const Divider(height: 10, color: Colors.white10),
-          _EngineMetricsContent(
-            hasData: hasData,
-            fps: fps,
-            activeMs: activeMs,
-            jitterMs: jitterMs,
-            buildMs: buildMs,
-            rasterMs: rasterMs,
-            targetHz: targetHz,
+          ExcludeSemantics(
+            child: _EngineMetricsContent(
+              hasData: hasData,
+              fps: fps,
+              activeMs: activeMs,
+              jitterMs: jitterMs,
+              buildMs: buildMs,
+              rasterMs: rasterMs,
+              targetHz: targetHz,
+            ),
           ),
         ],
       ),
@@ -813,16 +861,20 @@ class const _EngineMiniCard({
     return Tooltip(
       message: tooltipMessage,
       waitDuration: const Duration(milliseconds: 200),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(8),
-          hoverColor: titleColor.withValues(alpha: 0.12),
-          splashColor: titleColor.withValues(alpha: 0.20),
-          highlightColor: titleColor.withValues(alpha: 0.08),
-          mouseCursor: SystemMouseCursors.click,
-          child: cardContent,
+      child: FocusOutline(
+        borderRadius: BorderRadius.circular(8),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(8),
+            focusColor: Colors.transparent,
+            hoverColor: titleColor.withValues(alpha: 0.12),
+            splashColor: titleColor.withValues(alpha: 0.20),
+            highlightColor: titleColor.withValues(alpha: 0.08),
+            mouseCursor: SystemMouseCursors.click,
+            child: cardContent,
+          ),
         ),
       ),
     );
@@ -847,14 +899,23 @@ class const _EngineMiniCard({
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                title,
-                style: TextStyle(
-                  color: titleColor,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 11,
-                ),
-                overflow: TextOverflow.ellipsis,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 13, color: titleColor),
+                  const SizedBox(width: 3),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: TextStyle(
+                        color: titleColor,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
               ),
               if (subtitle != null)
                 Text(
@@ -1060,14 +1121,24 @@ class const _BenefitBadges({
           borderRadius: BorderRadius.circular(6),
           border: Border.all(color: Colors.white24),
         ),
-        child: Text(
-          promptBadge!,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: Colors.white54,
-            fontWeight: FontWeight.bold,
-            fontSize: 11,
-          ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.hourglass_empty, size: 13, color: Colors.white54),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                promptBadge!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white54,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 11,
+                ),
+              ),
+            ),
+          ],
         ),
       );
 
@@ -1075,14 +1146,18 @@ class const _BenefitBadges({
         return Tooltip(
           message: 'Click to switch engine',
           waitDuration: const Duration(milliseconds: 300),
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              onTap: onPromptTap,
-              borderRadius: BorderRadius.circular(6),
-              hoverColor: Colors.white.withValues(alpha: 0.08),
-              mouseCursor: SystemMouseCursors.click,
-              child: promptWidget,
+          child: FocusOutline(
+            borderRadius: BorderRadius.circular(6),
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: onPromptTap,
+                borderRadius: BorderRadius.circular(6),
+                focusColor: Colors.transparent,
+                hoverColor: Colors.white.withValues(alpha: 0.08),
+                mouseCursor: SystemMouseCursors.click,
+                child: promptWidget,
+              ),
             ),
           ),
         );
@@ -1091,26 +1166,33 @@ class const _BenefitBadges({
       return promptWidget;
     }
 
-    final badges = [?speedBadge, ?jitterBadge];
+    final badges = [
+      if (speedBadge != null) (icon: Icons.bolt, badge: speedBadge!),
+      if (jitterBadge != null) (icon: Icons.track_changes, badge: jitterBadge!),
+    ];
 
     if (badges.isEmpty) {
       return const SizedBox.shrink();
     }
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < badges.length; i++) ...[
-          if (i > 0) const SizedBox(height: 6),
-          _BenefitPill(badge: badges[i]),
+    return ExcludeSemantics(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < badges.length; i++) ...[
+            if (i > 0) const SizedBox(height: 6),
+            _BenefitPill(icon: badges[i].icon, badge: badges[i].badge),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
 
-class const _BenefitPill({required final BenefitBadge badge})
-    extends StatelessWidget {
+class const _BenefitPill({
+  required final IconData icon,
+  required final BenefitBadge badge,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -1124,14 +1206,27 @@ class const _BenefitPill({required final BenefitBadge badge})
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            badge.title,
-            style: const TextStyle(
-              color: Colors.greenAccent,
-              fontWeight: FontWeight.bold,
-              fontSize: 11,
+          Flexible(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 13, color: Colors.greenAccent),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    badge.title,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.greenAccent,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 11,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
+          const SizedBox(width: 8),
           Text(
             badge.detail,
             style: const TextStyle(

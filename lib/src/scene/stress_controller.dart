@@ -96,7 +96,7 @@ class StressController({Uri? initialUri}) extends ChangeNotifier {
     if (persistedHz != null && persistedHz > 0) {
       _targetRefreshRate = persistedHz;
       _hasAllowedDeviceDetails = true;
-      _deviceDetailsLabel = '⚡ ${persistedHz.toInt()} Hz Display';
+      _deviceDetailsLabel = '${persistedHz.toInt()} Hz Display';
     }
 
     final params = uri.queryParameters;
@@ -134,7 +134,7 @@ class StressController({Uri? initialUri}) extends ChangeNotifier {
     _hasAllowedDeviceDetails = true;
     if (rate != null && rate > 0) {
       _targetRefreshRate = rate;
-      _deviceDetailsLabel = '⚡ ${rate.toInt()} Hz Display';
+      _deviceDetailsLabel = '${rate.toInt()} Hz Display';
       savePersistedRefreshRate(rate);
     } else {
       _targetRefreshRate = 60.0;
