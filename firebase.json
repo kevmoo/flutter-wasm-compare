@@ -1,14 +1,61 @@
 {
   "hosting": [
     {
-      "predeploy": "dart run tool/build.dart --deploy --source-maps --dump-info",
+      "predeploy": "dart run tool/build.dart --deploy",
       "site": "flutter-wasm-compare",
       "public": "build/web",
       "ignore": [
         "firebase.json",
-        "**/.*"
+        "**/.*",
+        "**/*.map",
+        "**/*.info.json"
       ],
       "headers": [
+        {
+          "source": "**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "max-age=0, must-revalidate"
+            }
+          ]
+        },
+        {
+          "source": "**/main.dart.*.{js,wasm,mjs}",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "public, max-age=31536000, immutable"
+            }
+          ]
+        },
+        {
+          "source": "assets/**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "public, max-age=31536000, immutable"
+            }
+          ]
+        },
+        {
+          "source": "assets/@(AssetManifest.json|AssetManifest.bin|AssetManifest.bin.json|FontManifest.json|NOTICES)",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "max-age=0, must-revalidate"
+            }
+          ]
+        },
+        {
+          "source": "404.html",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "max-age=0, must-revalidate"
+            }
+          ]
+        },
         {
           "source": "**/*",
           "headers": [
@@ -31,15 +78,6 @@
             {
               "key": "X-Frame-Options",
               "value": "DENY"
-            }
-          ]
-        },
-        {
-          "source": "/?(\\?*)",
-          "headers": [
-            {
-              "key": "Link",
-              "value": "</assets/FontManifest.json>; rel=preload; as=fetch; crossorigin"
             }
           ]
         }

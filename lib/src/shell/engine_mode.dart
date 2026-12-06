@@ -59,10 +59,18 @@ void toggleSingleThreadedMode(BuildContext context) {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
       SnackBar(
         duration: const Duration(seconds: 2),
-        content: Text(
-          newSt
-              ? '⚡ Wasm single-threaded mode enabled (will apply on Wasm)'
-              : '⚡ Wasm multi-threaded mode enabled (will apply on Wasm)',
+        content: Row(
+          children: [
+            const Icon(Icons.bolt, size: 18, color: Colors.lightBlueAccent),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                newSt
+                    ? 'Wasm single-threaded mode enabled (will apply on Wasm)'
+                    : 'Wasm multi-threaded mode enabled (will apply on Wasm)',
+              ),
+            ),
+          ],
         ),
       ),
     );

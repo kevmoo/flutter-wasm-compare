@@ -38,18 +38,13 @@ Future<bool> buildWeb({
 
   final stopwatch = Stopwatch()..start();
 
-  final buildArgs = [
-    'build',
-    'web',
-    '--wasm',
-    '--no-web-resources-cdn',
-    if (gitSha.isNotEmpty) '--dart-define=GIT_SHA=$gitSha',
-    if (dartVersion.isNotEmpty) '--dart-define=DART_VERSION=$dartVersion',
-    if (flutterVersion.isNotEmpty)
-      '--dart-define=FLUTTER_SDK_VERSION=$flutterVersion',
-    '--dart-define=IS_CLEAN_BUILD=$isClean',
-    ...extraArgs,
-  ];
+  final buildArgs = buildFlutterWebArgs(
+    gitSha: gitSha,
+    dartVersion: dartVersion,
+    flutterVersion: flutterVersion,
+    isClean: isClean,
+    extraArgs: extraArgs,
+  );
 
   final process = await Process.start(
     executable,
@@ -62,6 +57,11 @@ Future<bool> buildWeb({
   stopwatch.stop();
 
   if (exit == 0) {
+    pruneBuildDebugArtifacts(
+      Directory('build/web'),
+      keepSourceMaps: extraArgs.contains('--source-maps'),
+      keepDumpInfo: extraArgs.contains('--dump-info'),
+    );
     print('✅ Build complete in ${stopwatch.elapsed.inSeconds}s.\n');
     return true;
   } else {
@@ -69,6 +69,47 @@ Future<bool> buildWeb({
     return false;
   }
 }
+
+void pruneBuildDebugArtifacts(
+  Directory outputDir, {
+  required bool keepSourceMaps,
+  required bool keepDumpInfo,
+}) {
+  if (!outputDir.existsSync()) return;
+  for (final entity in outputDir.listSync(
+    recursive: true,
+    followLinks: false,
+  )) {
+    if (entity is! File) continue;
+    final path = entity.path;
+    final shouldDelete =
+        (!keepSourceMaps && path.endsWith('.map')) ||
+        (!keepDumpInfo && path.endsWith('.info.json'));
+    if (shouldDelete) {
+      entity.deleteSync();
+    }
+  }
+}
+
+List<String> buildFlutterWebArgs({
+  String gitSha = '',
+  String dartVersion = '',
+  String flutterVersion = '',
+  bool isClean = false,
+  List<String> extraArgs = const [],
+}) => [
+  'build',
+  'web',
+  '--wasm',
+  '--no-web-resources-cdn',
+  '--web-content-hash',
+  if (gitSha.isNotEmpty) '--dart-define=GIT_SHA=$gitSha',
+  if (dartVersion.isNotEmpty) '--dart-define=DART_VERSION=$dartVersion',
+  if (flutterVersion.isNotEmpty)
+    '--dart-define=FLUTTER_SDK_VERSION=$flutterVersion',
+  '--dart-define=IS_CLEAN_BUILD=$isClean',
+  ...extraArgs,
+];
 
 bool _validateDeployPrerequisites({bool allowBranch = false}) {
   if (!_isWorkingTreeClean()) {

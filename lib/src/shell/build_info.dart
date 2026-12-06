@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'engine_mode.dart';
+import 'focus_style.dart';
 import 'url_helper.dart';
 
 void exposeBuildInfoToWindow() {
@@ -44,7 +45,15 @@ class const BuildInfoButton({super.key, final bool isCompact = false})
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      icon: const Icon(Icons.info_outline, size: 20),
+      icon: Icon(Icons.info_outline, size: isCompact ? 18 : 20),
+      padding: isCompact ? EdgeInsets.zero : null,
+      constraints: isCompact
+          ? const BoxConstraints(minWidth: 32, minHeight: 32)
+          : null,
+      visualDensity: isCompact ? VisualDensity.standard : null,
+      style: isCompact
+          ? const ButtonStyle(tapTargetSize: MaterialTapTargetSize.shrinkWrap)
+          : null,
       tooltip: 'About & Build Info',
       onPressed: () => showDialog<void>(
         context: context,
@@ -77,7 +86,9 @@ class const BuildInfoDialog({
         children: [
           Icon(Icons.info_outline, size: 22, color: Colors.blueAccent),
           SizedBox(width: 10),
-          Text('About & Build Info', style: TextStyle(fontSize: 18)),
+          Flexible(
+            child: Text('About & Build Info', style: TextStyle(fontSize: 18)),
+          ),
         ],
       ),
       content: ConstrainedBox(
@@ -120,25 +131,11 @@ class const BuildInfoDialog({
             const SizedBox(height: 8),
             _BuildInfoRow(
               label: 'Active Engine',
-              child: Text(
-                switch ((isWasm, isWimp, isWebParagraph, isSingleThreaded)) {
-                  (false, _, true, _) => '📜 JS (WebParagraph) [Exp]',
-                  (false, _, false, _) => '📜 JS (CanvasKit)',
-                  (true, true, _, true) => '⚡ WASM + Impeller (Exp, ST)',
-                  (true, true, _, false) => '⚡ WASM + Impeller (Exp)',
-                  (true, false, _, true) => '⚡ WASM + Skia (ST)',
-                  (true, false, _, false) => '⚡ WASM + Skia',
-                },
-                style: TextStyle(
-                  color: switch ((isWasm, isWimp, isWebParagraph)) {
-                    (true, true, _) => Colors.tealAccent,
-                    (true, false, _) => Colors.lightBlueAccent,
-                    (false, _, true) => Colors.orangeAccent,
-                    (false, _, false) => const Color(0xFFF1E05A),
-                  },
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                ),
+              child: _buildActiveEngineValue(
+                isWasm: isWasm,
+                isWimp: isWimp,
+                isWebParagraph: isWebParagraph,
+                isSingleThreaded: isSingleThreaded,
               ),
             ),
             const SizedBox(height: 8),
@@ -176,30 +173,34 @@ class const BuildInfoDialog({
 
             _BuildInfoRow(
               label: 'Repository',
-              child: InkWell(
-                onTap: () => openExternalUrl(_BuildInfo.repoUrl),
+              child: FocusOutline(
                 borderRadius: BorderRadius.circular(4),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'GitHub',
-                        style: TextStyle(
-                          color: Colors.lightBlueAccent,
-                          fontWeight: FontWeight.bold,
-                          decoration: TextDecoration.underline,
-                          fontSize: 13,
+                child: InkWell(
+                  onTap: () => openExternalUrl(_BuildInfo.repoUrl),
+                  borderRadius: BorderRadius.circular(4),
+                  focusColor: Colors.transparent,
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'GitHub',
+                          style: TextStyle(
+                            color: Colors.lightBlueAccent,
+                            fontWeight: FontWeight.bold,
+                            decoration: TextDecoration.underline,
+                            fontSize: 13,
+                          ),
                         ),
-                      ),
-                      SizedBox(width: 4),
-                      Icon(
-                        Icons.open_in_new,
-                        size: 13,
-                        color: Colors.lightBlueAccent,
-                      ),
-                    ],
+                        SizedBox(width: 4),
+                        Icon(
+                          Icons.open_in_new,
+                          size: 13,
+                          color: Colors.lightBlueAccent,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -216,6 +217,50 @@ class const BuildInfoDialog({
     );
   }
 
+  Widget _buildActiveEngineValue({
+    required bool isWasm,
+    required bool isWimp,
+    required bool isWebParagraph,
+    required bool isSingleThreaded,
+  }) {
+    final color = switch ((isWasm, isWimp, isWebParagraph)) {
+      (true, true, _) => Colors.tealAccent,
+      (true, false, _) => Colors.lightBlueAccent,
+      (false, _, true) => Colors.orangeAccent,
+      (false, _, false) => const Color(0xFFF1E05A),
+    };
+    final icon = switch ((isWasm, isWebParagraph)) {
+      (true, _) => Icons.bolt,
+      (false, true) => Icons.text_fields,
+      (false, false) => Icons.javascript,
+    };
+    final label = switch ((isWasm, isWimp, isWebParagraph, isSingleThreaded)) {
+      (false, _, true, _) => 'JS (WebParagraph) [Exp]',
+      (false, _, false, _) => 'JS (CanvasKit)',
+      (true, true, _, true) => 'WASM + Impeller (Exp, ST)',
+      (true, true, _, false) => 'WASM + Impeller (Exp)',
+      (true, false, _, true) => 'WASM + Skia (ST)',
+      (true, false, _, false) => 'WASM + Skia',
+    };
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: color),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.bold,
+              fontSize: 13,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildCommitValue(bool hasGitInfo) {
     if (!hasGitInfo) {
       return const Text(
@@ -227,31 +272,35 @@ class const BuildInfoDialog({
         ),
       );
     }
-    return InkWell(
-      onTap: () => openExternalUrl(_BuildInfo.commitUrl),
+    return FocusOutline(
       borderRadius: BorderRadius.circular(4),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              _BuildInfo.shortSha.isEmpty ? '4867f6c' : _BuildInfo.shortSha,
-              style: const TextStyle(
-                color: Colors.lightBlueAccent,
-                fontFamily: 'monospace',
-                fontWeight: FontWeight.bold,
-                decoration: TextDecoration.underline,
-                fontSize: 13,
+      child: InkWell(
+        onTap: () => openExternalUrl(_BuildInfo.commitUrl),
+        borderRadius: BorderRadius.circular(4),
+        focusColor: Colors.transparent,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _BuildInfo.shortSha.isEmpty ? '4867f6c' : _BuildInfo.shortSha,
+                style: const TextStyle(
+                  color: Colors.lightBlueAccent,
+                  fontFamily: 'monospace',
+                  fontWeight: FontWeight.bold,
+                  decoration: TextDecoration.underline,
+                  fontSize: 13,
+                ),
               ),
-            ),
-            const SizedBox(width: 4),
-            const Icon(
-              Icons.open_in_new,
-              size: 13,
-              color: Colors.lightBlueAccent,
-            ),
-          ],
+              const SizedBox(width: 4),
+              const Icon(
+                Icons.open_in_new,
+                size: 13,
+                color: Colors.lightBlueAccent,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -262,20 +311,23 @@ class const BuildInfoDialog({
     required bool isSingleThreaded,
   }) {
     return Tooltip(
-      message: 'Press Ctrl+Shift+S (or ⌘+Shift+S) to toggle',
-      child: ActionChip(
-        visualDensity: VisualDensity.compact,
-        padding: EdgeInsets.zero,
-        label: Text(
-          isSingleThreaded
-              ? 'Single-threaded (Toggle)'
-              : 'Multi-threaded (Toggle)',
-          style: const TextStyle(fontSize: 11),
+      message: 'Press Ctrl+Shift+S (or Cmd+Shift+S) to toggle',
+      child: Theme(
+        data: Theme.of(context).copyWith(focusColor: Colors.transparent),
+        child: ActionChip(
+          visualDensity: VisualDensity.compact,
+          padding: EdgeInsets.zero,
+          label: Text(
+            isSingleThreaded
+                ? 'Single-threaded (Toggle)'
+                : 'Multi-threaded (Toggle)',
+            style: const TextStyle(fontSize: 11),
+          ),
+          onPressed: () {
+            Navigator.of(context).pop();
+            toggleSingleThreadedMode(context);
+          },
         ),
-        onPressed: () {
-          Navigator.of(context).pop();
-          toggleSingleThreadedMode(context);
-        },
       ),
     );
   }
